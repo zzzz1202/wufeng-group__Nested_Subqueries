@@ -1,0 +1,118 @@
+$schema: Dialog
+对话:
+  标题: 小测试
+  人物列表:
+    - 姓名: 吴枫  #第一个人物昵称
+      地址: https://res.pandateacher.com/QKNAE4A61668520897794.jpg
+                #图片可以通过上方工具栏的图片功能上传
+  内容:
+    - 问卷:
+        标题: 1. 以下说法不正确的是____？
+        类型: 多选
+        计分: 开始
+        计分板: true
+        选项:
+          - 标记: A
+            内容: SELECT 子查询只能返回一个字段，而且该字段相对联结字段必须唯一。
+          - 标记: B
+            内容: 多表联结时，FROM 子查询和 JOIN 子查询可以直接互换。
+          - 标记: C
+            内容: 多表联结时，FROM 子查询和 LEFT JOIN 子查询可以直接互换。
+            分数: 20
+          - 标记: D
+            内容: IN 子查询只接收一个字段，但可以是多个值。
+            
+        答案: 
+          - C
+        分数: 20
+        解析: |
+          本题考察子查询基本知识的掌握。
+          多表联结时，FROM 子查询和 JOIN 子查询可以直接互换，但不能和 LEFT JOIN 子查询直接互换。
+
+          
+
+    - 问卷:
+        标题: 2. 现在有一个需求，要了解 2 号线和 5 号线的所有订单信息（订单号和订单金额），以下代码能准确获取这些数据的是_____？
+        类型: 单选
+        计分板: true
+        选项:
+          - 标记: A
+            内容: SELECT uo.order_id "订单号",uo.paid_amount "订单金额" FROM user_orders uo LEFT JOIN(SELECT * FROM line_train_relation WHERE line_id IN(2,5)) ltr ON ltr.train_schedule_id=uo.train_schedule_id;
+            # 分数: 10
+          - 标记: B
+            内容: SELECT uo.order_id "订单号",uo.paid_amount "订单金额" FROM(SELECT ltr.line_id,uo.* FROM user_orders uo JOIN line_train_relation ltr ON ltr.train_schedule_id=uo.train_schedule_id) uo WHERE uo.line_id IN(2,5);
+            分数: 20
+          - 标记: C
+            内容: SELECT uo.order_id "订单号",uo.paid_amount "订单金额" FROM user_orders uo RIGHT JOIN(SELECT * FROM line_train_relation WHERE line_id IN(2,5)) ltr ON ltr.train_schedule_id=uo.train_schedule_id;
+          - 标记: D
+            内容: SELECT uo.order_id "订单号",uo.paid_amount "订单金额" FROM user_orders uo RIGHT JOIN line_train_relation ltr ON ltr.train_schedule_id=uo.train_schedule_id AND ltr.line_id IN(2,5);
+        答案:  [B]
+
+        分数: 20
+        解析: |
+          本题考察 JOIN 子查询 的知识点。
+          选项 A 是用 LEFT JOIN 返回了左表 user_orders 的所有数据，故错误；选项 C 和 D 使用了 RIGHT JOIN 返回了右表的所有数据，故错误；只有选项 B 获取到了 2 号线和 5 号线的所有订单信息。
+          
+
+
+          
+    - 问卷:
+        标题: 3. 你接到了一个新需求：取总时长不为空的所有路线，包含路线名和总时长，以下正确的 SQL 是_____？
+
+        类型: 多选
+        计分板: true
+        选项:
+          - 标记: A
+            内容: SELECT l.line_name "路线名",(SELECT sum(slr.time_interval+slr.stay_time)FROM station_line_relation slr WHERE slr.line_id=l.line_id)"总时长" FROM lines l;
+          - 标记: B
+            内容: SELECT l.line_name "路线名",(SELECT sum(slr.time_interval+slr.stay_time)FROM station_line_relation slr ON slr.line_id=l.line_id)"总时长" FROM lines l;
+          - 标记: C
+            内容: SELECT l.line_name "路线名",总时长 FROM lines l JOIN(SELECT slr.line_id,sum(slr.time_interval+slr.stay_time) "总时长" FROM station_line_relation slr GROUP BY slr.line_id)slr ON slr.line_id=l.line_id;
+            分数: 15
+          - 标记: D
+            内容: SELECT l.line_name "路线名",总时长 FROM(SELECT slr.line_id,sum(slr.time_interval+slr.stay_time) "总时长" FROM station_line_relation slr GROUP BY slr.line_id)slr JOIN lines l ON l.line_id=slr.line_id;
+            分数: 15
+        答案: 
+          - C
+          - D
+        分数: 30
+        解析: |
+          本题考察 SELECT 子查询、FROM 子查询和 JOIN 子查询的知识点。
+          选项 A 的结果多出了一条记录，有一条路线没有相关的站点信息，故错误；选项 B 语法错误，SELECT 子查询不能使用 ON 关联；选项 C 和 D 正确，多表联结使用 JOIN 时，子查询可以跟在 FROM 后面，也可以跟在 JOIN 后面。
+
+    - 问卷:
+        标题: 4. 取车次 ID 为 5 的旅客数（只取有效订单），以下代码符合要求的是_____？
+        类型: 多选
+        计分板: true
+        选项:
+          - 标记: A
+            内容: SELECT uo.total_users "旅客数" FROM train_schedule ts JOIN ( SELECT train_schedule_id,COUNT(*) "total_users" FROM user_orders  WHERE active=1 GROUP BY train_schedule_id ) uo ON uo.train_schedule_id=ts.id WHERE ts.train_id=5;
+            分数: 7.5
+          - 标记: B
+            内容: SELECT (SELECT COUNT(*) FROM user_orders uo WHERE active=1 AND uo.train_schedule_id=ts.id) "旅客数" FROM train_schedule ts WHERE ts.train_id=5;
+            分数: 7.5
+          - 标记: C
+            内容: SELECT uo.total_users "旅客数" FROM train_schedule ts LEFT JOIN ( SELECT train_schedule_id,COUNT(*) "total_users" FROM user_orders  WHERE active=1 GROUP BY train_schedule_id ) uo ON uo.train_schedule_id=ts.id WHERE ts.train_id=5;
+            分数: 7.5
+          - 标记: D
+            内容: SELECT uo.total_users "旅客数" FROM ( SELECT train_schedule_id,COUNT(*) "total_users" FROM user_orders  WHERE active=1 GROUP BY train_schedule_id ) uo JOIN train_schedule ts ON uo.train_schedule_id=ts.id AND ts.train_id=5;
+            分数: 7.5
+        答案: 
+          - A
+          - B
+          - C
+          - D
+        分数: 30
+        解析: |
+          本题考察 SELECT 子查询、FROM 子查询和 JOIN 子查询知识点的运用。
+          选项 A 使用 JOIN 子查询，先求出旅客数，联结之后取车次 ID，并返回旅客数；
+          选项 B 使用 SELECT 子查询，直接从用户表中获取旅客数，在主体代码中限制车次 ID；
+          选项 C 虽然使用了 LEFT JOIN 子查询，但是筛选时，对右表进行筛选，把左表不符合的数据也过滤掉了，所以结果也是正确的；
+          选项 D 使用了 FROM 子查询，先求出旅客数，联结之后取车次 ID，并返回旅客数。
+
+
+    - 发言:
+        谁: 吴枫
+        说:
+        # - 怎么样？是不是又收获满满🥠🥠？
+        - 怎么样？得满分💯了吗？
