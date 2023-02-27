@@ -1,25 +1,32 @@
 $schema: Dialog
-# 2023/02/03提交
+# 2023/02/10提交
+# 2023/02/16修改 lines 为 line
+# 2023/02/27修改提示方式和沙盒语法，兼容tidb；更换数据集
 
 
 # 已解决问题：保留下划线，使用 \ 转义，即 \_
-# 沙盒快捷键：注释：ctrl+？ 运行：ctrl+Enter
 
-# 结构图链接：https://res.pandateacher.com/TTGBOBBQ1674022447023.0
-# 数据集链接：https://res.pandateacher.com/LE127UR11673605355134.sqlite3
-# 数据集网页测试链接：https://prod.pandateacher.com/web/sql/database/sqlite?data=https://res.pandateacher.com/LE127UR11673605355134.sqlite3&sql=select%20*%20from%20lines
+# 无特别说明都是最新版的文件（2023/02/27）
+# 结构图链接：https://res.pandateacher.com/OJQ3LVGZ1676515281205.png
+# mysql数据集链接：https://res.pandateacher.com/7T9BEC5M1676456785888.sql
+# mysql数据集网页版测试链接：https://test.pandateacher.com/web/sql/database/tidb?data=https://res.pandateacher.com/7T9BEC5M1676456785888.sql
+
+# sqlite3数据集链接：https://res.pandateacher.com/LE127UR11673605355134.sqlite3（未修改lines，下同）
+# sqlite3数据集网页测试链接：https://prod.pandateacher.com/web/sql/database/sqlite?data=https://res.pandateacher.com/LE127UR11673605355134.sqlite3&sql=select%20*%20from%20lines
+
 
 # MySQL本地搭建对应的数据库
 # MySQL文件下载
-# MySQL本地-创建表单：https://res.pandateacher.com/TQRZ6HBZ1674100557996.sql
-# MySQL本地-插入数据：https://res.pandateacher.com/BSPQ2HYI1674100557995.sql
+# MySQL本地-创建表单+插入数据：https://res.pandateacher.com/7T9BEC5M1676456785888.sql
+
 # 终端操作
 # C:\Windows\system32>mysql -u root -p                                -- 管理员身份登陆
 # Enter password: ***                                                 -- 输入密码
 # mysql> create database if not exists train default charset utf8mb4; -- 创建train数据库，建表和插入数据文件使用该数据库名
 # mysql> use train;                                                   -- 激活数据库
-# mysql> source C:\Users\EDY\Desktop\TQRZ6HBZ1674100557996.sql        -- 建表，路径必须非中文，使用自己文件所在的路径
-# mysql> source C:\Users\EDY\Desktop\BSPQ2HYI1674100557995.sql        -- 插入数据，路径必须非中文，使用自己文件所在的路径
+# mysql> source C:\Users\EDY\Desktop\7T9BEC5M1676456785888.sql        -- 建表并插入数据，路径必须非中文，使用自己文件所在的路径
+
+
 对话:
   标题: 对话标题
   大纲列表:
@@ -76,12 +83,9 @@ $schema: Dialog
         - 这是因为如果多个子查询的临时表是通过 **JOIN** 联结，**FROM** 和 **JOIN** 后面跟的临时表，二者可以互换。
         - 如果是 **LEFT JOIN** 或者 **RIGHT JOIN** 的话，虽然左右表不能互换，但是结构上和 **JOIN** 差不多，语法上和前面介绍的 **LEFT JOIN** 和 **RIGHT JOIN** 语法一样。
         - 所以放一起来介绍。其实子查询就是一个通过 SQL 检索出来的临时表，如果把它看做是真实的表，那语法就和前面介绍的语法一模一样。
-        - "**FROM 子查询**和 **JOIN 子查询** 的用法和逻辑都很简单，下面直接来看一个例子（直接运行即可）。"
-    - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
-    
-        代码片段:  |
+        - "**FROM 子查询**和 **JOIN 子查询** 的用法和逻辑都很简单，下面直接来看一个例子（将代码复制并粘贴到练习环境中执行）。"
+        - |
+          ```
           -- 业务需求：取每班次有效订单中预定一等座和预定二等座的金额占比，最终返回三个字段：班次、座位等级和金额占比。
           SELECT ca.train_schedule_id "班次",ca.seat_class "座位等级",ca.class_amount/ta.total_amount "金额占比"
           FROM(
@@ -96,7 +100,28 @@ $schema: Dialog
             WHERE uo.active=1
             GROUP BY uo.train_schedule_id
           ) ta ON ca.train_schedule_id=ta.train_schedule_id
-          ORDER BY ca.train_schedule_id,ca.seat_class
+          ORDER BY ca.train_schedule_id,ca.seat_class;
+          ```
+    - SQL沙盒:
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
+    
+        学习目标:  |
+          业务需求：取每班次有效订单中预定一等座和预定二等座的金额占比，最终返回三个字段：班次、座位等级和金额占比。
+          SELECT ca.train_schedule_id "班次",ca.seat_class "座位等级",ca.class_amount/ta.total_amount "金额占比"
+          FROM(
+            SELECT uo.train_schedule_id,uo.seat_class,SUM(paid_amount) "class_amount"
+            FROM user_orders uo
+            WHERE uo.active=1
+            GROUP BY uo.train_schedule_id,uo.seat_class
+          ) ca 
+          JOIN(
+            SELECT uo.train_schedule_id,SUM(paid_amount) "total_amount"
+            FROM user_orders uo
+            WHERE uo.active=1
+            GROUP BY uo.train_schedule_id
+          ) ta ON ca.train_schedule_id=ta.train_schedule_id
+          ORDER BY ca.train_schedule_id,ca.seat_class;
 
         默认选中表名: user_orders 
 
@@ -147,12 +172,12 @@ $schema: Dialog
                   GROUP BY uo.train\_schedule\_id
                 ) ta ON ca.train\_schedule\_id=ta.train\_schedule\_id
     - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
     
-        代码片段:  |
-          -- 需求：取每班次有效订单中预定一等座和预定二等座的订单数占比，最终返回三个字段：班次、座位等级和订单数占比
-        默认选中表名: lines 
+        学习目标:  |
+          业务需求：取每班次有效订单中预定一等座和预定二等座的订单数占比，最终返回三个字段：班次、座位等级和订单数占比
+        默认选中表名: line 
 
     - 发言:
         谁: 吴枫  
@@ -191,11 +216,11 @@ $schema: Dialog
               
 
     - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
     
-        代码片段:  |
-          -- 业务需求：取有效订单中，每个用户预定一等座次数的占比（和每个用户总预定数作比），最终返回两个字段：旅客名和订单数占比
+        学习目标:  |
+          业务需求：取有效订单中，每个用户预定一等座次数的占比（和每个用户总预定数作比），最终返回两个字段：旅客名和订单数占比
         默认选中表名: users 
 
     - 发言:
@@ -234,11 +259,11 @@ $schema: Dialog
                 ) ca ON ca.user_id=ta.user_id
 
     - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
     
-        代码片段:  |
-          -- 业务需求：取有效订单中，每个用户预定二等座金额的占比（和每个用户总金额作比），最终返回两个字段：旅客名和订单数占比
+        学习目标:  |
+          业务需求：取有效订单中，每个用户预定二等座金额的占比（和每个用户总金额作比），最终返回两个字段：旅客名和订单数占比
         默认选中表名: users 
 
 
@@ -263,13 +288,24 @@ $schema: Dialog
         说:
         - 好了，接下来再来看看另外一种子查询：**IN 子查询**。
         - 这个就不会像上面的例子那么复杂了，在 **WHERE** 子句中的 **IN** 条件加上子查询即可。
-        - 具体来看看下面的例子（直接运行即可）。
-    - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
-    
-        代码片段:  |
+        - 具体来看看下面的例子（将代码复制并粘贴到练习环境中执行）。
+        - |
+          ```
           -- 业务需求：取1号线的所有排班信息，包含字段开始时间和结束时间。
+          SELECT ts.start_time "开始时间", ts.end_time "结束时间"
+          FROM train_schedule ts
+          WHERE ts.id IN(
+            SELECT train_schedule_id
+            FROM line_train_relation ltr
+            WHERE ltr.line_id=1
+          );
+          ```
+    - SQL沙盒:
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
+    
+        学习目标:  |
+          业务需求：取1号线的所有排班信息，包含字段开始时间和结束时间。
           SELECT ts.start_time "开始时间", ts.end_time "结束时间"
           FROM train_schedule ts
           WHERE ts.id IN(
@@ -320,12 +356,12 @@ $schema: Dialog
                 )
 
     - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
     
-        代码片段:  |
-          -- 需求：取1号线的所有订单，包含字段付款时间、付款金额
-        默认选中表名: lines 
+        学习目标:  |
+          业务需求：取1号线的所有订单，包含字段付款时间、付款金额
+        默认选中表名: line 
 
     - 发言:
         谁: 吴枫  
@@ -354,11 +390,11 @@ $schema: Dialog
                 )
 
     - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
     
-        代码片段:  |
-          -- 业务需求：取车次为 ZS02 的所有订单信息，包含字段旅客名字、付款时间和金额
+        学习目标:  |
+          业务需求：取车次为 ZS02 的所有订单信息，包含字段旅客名字、付款时间和金额
         默认选中表名: users 
     - 发言:
         谁: 吴枫  #人物一定要对应上方人物列表中的人物
@@ -392,14 +428,21 @@ $schema: Dialog
         谁: 吴枫  #人物一定要对应上方人物列表中的人物
         说: 
         - 接下来学习 **SELECT 子查询**。
-        - 该语法稍微比较复杂一些，先举个例子来辅助理解一下（直接运行代码）。
+        - 该语法稍微比较复杂一些，先举个例子来辅助理解一下（将代码复制并粘贴到练习环境中执行）。
+        - |
+          ```
+          -- 业务需求：取所有旅客的订单数，包含字段旅客名和订单数
+          SELECT u.user_name "旅客名"
+            ,(SELECT count(uo.order_id) FROM user_orders uo WHERE uo.user_id=u.user_id) "订单数"
+          FROM users u
+          ```
 
     - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
     
-        代码片段:  |
-          -- 业务需求：取所有旅客的订单数，包含字段旅客名和订单数
+        学习目标:  |
+          业务需求：取所有旅客的订单数，包含字段旅客名和订单数
           SELECT u.user_name "旅客名"
             ,(SELECT count(uo.order_id) FROM user_orders uo WHERE uo.user_id=u.user_id) "订单数"
           FROM users u
@@ -437,23 +480,23 @@ $schema: Dialog
         名词解释:
           - 名词: Tips
             解释: |
-              提示1：使用两个表 **lines** 和 "station\_line\_relation"；
+              提示1：使用两个表 **line** 和 "station\_line\_relation"；
               提示2：使用 **COUNT()** 子句；
               提示3：使用 **WHERE** 子句。
               
               参考：
                 SELECT l.line\_name,(SELECT COUNT(*) FROM station\_line\_relation slr WHERE slr.line\_id=l.line\_id) "站点数"
-                FROM lines l
+                FROM line l
 
 
 
     - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
     
-        代码片段:  |
-          -- 业务需求：取所有路线的站点数，包含路线名和站点数
-        默认选中表名: lines 
+        学习目标:  |
+          业务需求：取所有路线的站点数，包含路线名和站点数
+        默认选中表名: line 
 
 
     - 发言:
@@ -467,20 +510,20 @@ $schema: Dialog
         名词解释:
           - 名词: Tips
             解释: |
-              提示1：使用三个表 **stations**、**lines** 和 **station\_line\_relation**；
+              提示1：使用三个表 **stations**、**line** 和 **station\_line\_relation**；
               提示2：使用 **WHERE** 子句。
               
               参考：
-                SELECT s.station_name "站点名",(SELECT line_name FROM lines l WHERE l.line_id=slr.line_id) "路线名"
+                SELECT s.station_name "站点名",(SELECT line_name FROM line l WHERE l.line_id=slr.line_id) "路线名"
                 FROM stations s
                 JOIN station_line_relation slr ON slr.station_id=s.station_id
 
     - SQL沙盒:
-        类型: sqlite
-        数据: https://res.pandateacher.com/LE127UR11673605355134.sqlite3
+        类型: tidb
+        数据: https://res.pandateacher.com/7T9BEC5M1676456785888.sql
     
-        代码片段:  |
-          -- 业务需求：取所有站点名对应的路线名，包含字段站点名和路线名
+        学习目标:  |
+          业务需求：取所有站点名对应的路线名，包含字段站点名和路线名
         默认选中表名: stations 
 
 
@@ -488,7 +531,7 @@ $schema: Dialog
         谁: 吴枫  
         说:
         - 练习 2 就是另外一种场景，返回一个字符串，而不是一个聚合的指标值。
-        - 参考的 SQL 也只是一种解法，你也可以把 **lines** 和 **stations** 调换一下位置，并修改一下相关的联结逻辑。
+        - 参考的 SQL 也只是一种解法，你也可以把 **line** 和 **stations** 调换一下位置，并修改一下相关的联结逻辑。
 
     - 撒花: 
     - 发言:
